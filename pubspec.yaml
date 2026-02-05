@@ -1,0 +1,40 @@
+name: todo_app_flutter
+description: Aplicativo de tarefas multiplataforma (Android, iOS e Linux)
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Ícones estilo iOS
+  cupertino_icons: ^1.0.8
+
+  # Banco de dados SQLite
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  sqflite_common_ffi: ^2.3.6 # Para desktop (Linux, Windows, macOS)
+
+  # Gerenciamento de estado (login, tarefas, usuário logado)
+  provider: ^6.1.2
+
+  # Calendário
+  table_calendar: ^3.0.9
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Boas práticas e lint
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+
+
+
+

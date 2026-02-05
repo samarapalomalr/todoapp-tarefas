@@ -1,0 +1,23 @@
+# TodoApp Tarefas
+
+Aplicativo de gerenciamento de tarefas desenvolvido em Flutter.
+
+## Funcionalidades
+- Tarefas diárias com calendário
+- Tarefas principais (sem data)
+- Autenticação de usuários
+- Persistência local com SQLite
+- Review diário
+- Multi-plataforma (Android, Linux, Web)
+
+## Tecnologias
+- Flutter
+- Dart
+- SQLite (sqflite / sqflite_ffi)
+- Provider
+
+## Status
+Projeto finalizado e pronto para publicação
+
+
+
