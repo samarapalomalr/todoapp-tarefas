@@ -1,7 +1,8 @@
 name: todo_app_flutter
-description: Aplicativo de tarefas multiplataforma (Android, iOS e Linux)
+description: TodoApp Tarefas — organize o dia com calendário, metas, progresso e uma IA que estima a chance de concluir cada tarefa.
+publish_to: "none"
 
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -9,32 +10,35 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
-  # Ícones estilo iOS
   cupertino_icons: ^1.0.8
 
-  # Banco de dados SQLite
+  # Banco de dados SQLite (Android/iOS) + FFI para desktop (Linux, Windows, macOS)
   sqflite: ^2.3.3
+  sqflite_common_ffi: ^2.3.6
   path: ^1.9.0
-  sqflite_common_ffi: ^2.3.6 # Para desktop (Linux, Windows, macOS)
 
-  # Gerenciamento de estado (login, tarefas, usuário logado)
+  # Estado da aplicação (sessão, tema)
   provider: ^6.1.2
 
   # Calendário
   table_calendar: ^3.0.9
 
+  # Datas em português (a versão é a que o Flutter fixa)
+  intl: any
+
+  # Hash de senha (SHA-256 com salt)
+  crypto: ^3.0.3
+
+  # Lembrar login e tema entre aberturas do app
+  shared_preferences: ^2.2.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-  # Boas práticas e lint
   flutter_lints: ^3.0.0
 
 flutter:
   uses-material-design: true
-
-
-
-
-

@@ -1,26 +1,44 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'providers/auth_provider.dart';
+import 'core/theme.dart';
+import 'pages/home_shell.dart';
 import 'pages/login_page.dart';
-import 'pages/register_page.dart';
-import 'pages/home_page.dart';
+import 'providers/auth_provider.dart';
+import 'providers/settings_provider.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ============================
-  // 🖥️ SQLite apenas para DESKTOP
-  // ============================
-  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+  // No desktop (Linux, Windows, macOS) o SQLite roda via FFI.
+  if (!kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS)) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
 
-  runApp(const TodoApp());
+  await initializeDateFormatting('pt_BR');
+  final prefs = await SharedPreferences.getInstance();
+
+  final auth = AuthProvider(prefs);
+  await auth.restoreSession(); // continua logado ao reabrir o app
+  final settings = SettingsProvider(prefs);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider.value(value: settings),
+      ],
+      child: const TodoApp(),
+    ),
+  );
 }
 
 class TodoApp extends StatelessWidget {
@@ -28,33 +46,28 @@ class TodoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: Consumer<AuthProvider>(
-        builder: (context, auth, _) {
-          return MaterialApp(
-            debugShowCheckedModeBanner: false,
-            title: 'TodoApp Tarefas',
+    final auth = context.watch<AuthProvider>();
+    final settings = context.watch<SettingsProvider>();
 
-            // 🎨 Tema vinho
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(
-                seedColor: const Color(0xFF7B1E3C),
-              ),
-              useMaterial3: true,
-            ),
-
-            // 🔐 Controle automático (login ↔ home)
-            home: auth.userId == null ? const LoginPage() : const HomePage(),
-
-            // 🌐 Rotas nomeadas
-            routes: {
-              '/login': (_) => const LoginPage(),
-              '/register': (_) => const RegisterPage(),
-              '/home': (_) => const HomePage(),
-            },
-          );
-        },
+    return MaterialApp(
+      title: 'TodoApp Tarefas',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: settings.themeMode,
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      // A tela muda sozinha conforme o login: sem rotas manuais para sincronizar.
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        child: auth.isAuthenticated
+            ? HomeShell(key: ValueKey('home-${auth.userId}'))
+            : const LoginPage(key: ValueKey('login')),
       ),
     );
   }

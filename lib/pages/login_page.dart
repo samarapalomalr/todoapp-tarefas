@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 
+import '../providers/auth_provider.dart';
+import '../widgets/common.dart';
+import 'register_page.dart';
+
+/// Tela de entrada. Depois do login, o app lembra da sessão.
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -10,102 +14,147 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _userController = TextEditingController();
-  final _passController = TextEditingController();
+  final _user = TextEditingController();
+  final _pass = TextEditingController();
+  bool _obscure = true;
+  bool _busy = false;
+  String? _error;
 
-  Future<void> _doLogin() async {
-    final auth = context.read<AuthProvider>();
-
-    final success = await auth.login(
-      _userController.text.trim(),
-      _passController.text,
-    );
-
-    if (success) {
-      Navigator.pushReplacementNamed(context, '/home');
-    } else {
-      _showMessage(
-        'Login inválido',
-        'Usuário ou senha incorretos.',
-      );
-    }
+  @override
+  void dispose() {
+    _user.dispose();
+    _pass.dispose();
+    super.dispose();
   }
 
-  void _showMessage(String title, String message) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
+  Future<void> _login() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final error = await context.read<AuthProvider>().login(_user.text, _pass.text);
+    if (!mounted) return;
+    // Se deu certo, o app troca sozinho para a tela principal.
+    setState(() {
+      _busy = false;
+      _error = error;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: SizedBox(
-          width: 350,
-          child: Card(
-            elevation: 6,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+    return AuthScaffold(
+      title: 'TodoApp',
+      subtitle: 'Organize seu dia, uma tarefa de cada vez.',
+      children: [
+        TextField(
+          controller: _user,
+          textInputAction: TextInputAction.next,
+          autocorrect: false,
+          decoration: const InputDecoration(hintText: 'Usuário', prefixIcon: Icon(Icons.person_outline_rounded)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _pass,
+          obscureText: _obscure,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _login(),
+          decoration: InputDecoration(
+            hintText: 'Senha',
+            prefixIcon: const Icon(Icons.lock_outline_rounded),
+            suffixIcon: IconButton(
+              tooltip: _obscure ? 'Mostrar senha' : 'Esconder senha',
+              icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              onPressed: () => setState(() => _obscure = !_obscure),
             ),
-            child: Padding(
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          child: _error == null
+              ? const SizedBox(height: 20)
+              : Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline_rounded, size: 18, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _login,
+          child: _busy
+              ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+              : const Text('Entrar'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RegisterPage())),
+          child: const Text('Ainda não tem conta? Criar conta'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Fundo e cartão compartilhados pelas telas de login e cadastro.
+class AuthScaffold extends StatelessWidget {
+  const AuthScaffold({super.key, required this.title, required this.subtitle, required this.children, this.showBack = false});
+
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+  final bool showBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: showBack ? AppBar(backgroundColor: Colors.transparent) : null,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark
+                ? [const Color(0xFF3A0F1F), scheme.surface]
+                : [const Color(0xFFF6E3EA), scheme.surface],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Login',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: AppLogo(size: 84)),
+                    const SizedBox(height: 20),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  TextField(
-                    controller: _userController,
-                    decoration: const InputDecoration(
-                      labelText: 'Usuário',
+                    const SizedBox(height: 6),
+                    Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
+                    const SizedBox(height: 28),
+                    AppCard(
+                      padding: const EdgeInsets.all(20),
+                      color: scheme.surface,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Senha',
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: _doLogin,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF7B1E3C),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(double.infinity, 45),
-                    ),
-                    child: const Text('Entrar'),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, '/register');
-                    },
-                    child: const Text('Criar conta'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancelar'),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
